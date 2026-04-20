@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Store Intelligence — Apex Retail</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --surface2: #141b24;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff6b;
+    --warn: #ffd166;
+    --danger: #ff4757;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-block { display: flex; align-items: center; gap: 14px; }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .store-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .kpi-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--card-accent, var(--accent)), transparent);
+  }
+
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: var(--font-head);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+    color: var(--card-accent, var(--accent));
+  }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .kpi-icon {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 28px;
+    opacity: 0.15;
+  }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(0,212,255,0.3); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    text-transform: uppercase;
+  }
+
+  .card-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.2);
+    letter-spacing: 1px;
+  }
+
+  /* FUNNEL */
+  .funnel-stage {
+    margin-bottom: 14px;
+  }
+
+  .funnel-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .funnel-name {
+    font-size: 12px;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+
+  .funnel-count {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .funnel-drop {
+    font-size: 11px;
+    color: var(--danger);
+  }
+
+  .funnel-bar-bg {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .funnel-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  /* HEATMAP */
+  .heatmap-zone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .zone-label {
+    font-size: 11px;
+    color: var(--muted);
+    width: 90px;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+
+  .zone-bar-wrap {
+    flex: 1;
+    height: 28px;
+    background: var(--surface2);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .zone-bar {
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 500;
+    transition: width 1.2s ease;
+    white-space: nowrap;
+  }
+
+  .zone-score {
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 700;
+    width: 36px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* ANOMALIES */
+  .anomaly-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .anomaly-item:hover { border-color: var(--border); }
+
+  .anomaly-item.critical {
+    background: rgba(255,71,87,0.07);
+    border-color: rgba(255,71,87,0.2);
+  }
+
+  .anomaly-item.warn {
+    background: rgba(255,209,102,0.07);
+    border-color: rgba(255,209,102,0.2);
+  }
+
+  .anomaly-item.info {
+    background: rgba(0,212,255,0.05);
+    border-color: rgba(0,212,255,0.1);
+  }
+
+  .anomaly-sev {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    height: fit-content;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .sev-critical { background: rgba(255,71,87,0.2); color: var(--danger); }
+  .sev-warn { background: rgba(255,209,102,0.2); color: var(--warn); }
+  .sev-info { background: rgba(0,212,255,0.15); color: var(--accent); }
+
+  .anomaly-body { flex: 1; }
+  .anomaly-type { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+  .anomaly-action { font-size: 11px; color: var(--muted); }
+
+  /* DWELL TABLE */
+  .dwell-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .dwell-row:last-child { border-bottom: none; }
+  .dwell-zone { color: var(--muted); }
+  .dwell-val { font-family: var(--font-head); font-weight: 700; font-size: 16px; }
+
+  /* HEALTH */
+  .health-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .health-row:last-child { border-bottom: none; }
+
+  .health-ok { color: var(--accent3); }
+  .health-stale { color: var(--danger); }
+
+  /* REFRESH */
+  .refresh-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .refresh-btn:hover {
+    background: rgba(0,212,255,0.1);
+    border-color: var(--accent);
+  }
+
+  /* LOADING */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ERROR */
+  .error-msg {
+    color: var(--danger);
+    font-size: 12px;
+    padding: 8px;
+    background: rgba(255,71,87,0.07);
+    border-radius: 6px;
+    border: 1px solid rgba(255,71,87,0.2);
+  }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <div class="logo-icon">🏬</div>
+      <div>
+        <h1>Store <span>Intelligence</span></h1>
+        <div class="subtitle">Apex Retail Analytics</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Connecting...</span>
+      </div>
+      <div class="store-tag">STORE_BLR_002</div>
+    </div>
+  </header>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--card-accent: var(--accent)">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-label">Unique Visitors</div>
+      <div class="kpi-value" id="kpiVisitors">—</div>
+      <div class="kpi-sub">today · non-staff only</div>
+    </div>
+    <div class="kpi-card" style="--card-accent: var(--accent3)">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-value" id="kpiConversion">—</div>
+      <div class="kpi-sub" id="kpiConvSub">visitors who purchased</div>
+    </div>
+    <div class="kpi-card" style="--card-accent: var(--warn)">
+      <div class="kpi-icon">🧾</div>
+      <div class="kpi-label">Queue Depth</div>
+      <div class="kpi-value" id="kpiQueue">—</div>
+      <div class="kpi-sub">billing counter</div>
+    </div>
+    <div class="kpi-card" style="--card-accent: var(--accent2)">
+      <div class="kpi-icon">⚠️</div>
+      <div class="kpi-label">Active Anomalies</div>
+      <div class="kpi-value" id="kpiAnomalies">—</div>
+      <div class="kpi-sub">detected right now</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- FUNNEL -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Conversion Funnel</div>
+        <div class="card-badge">SESSION LEVEL</div>
+      </div>
+      <div id="funnelContainer">
+        <div class="loading"><div class="spinner"></div> Loading funnel...</div>
+      </div>
+    </div>
+
+    <!-- ANOMALIES -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Active Anomalies</div>
+        <div class="card-badge" id="anomalyCount">0 ALERTS</div>
+      </div>
+      <div id="anomalyContainer">
+        <div class="loading"><div class="spinner"></div> Scanning...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- HEATMAP -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Zone Heatmap</div>
+        <div class="card-badge" id="heatmapConf">—</div>
+      </div>
+      <div id="heatmapContainer">
+        <div class="loading"><div class="spinner"></div> Loading zones...</div>
+      </div>
+    </div>
+
+    <!-- DWELL TIME -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Avg Dwell Time</div>
+        <div class="card-badge">BY ZONE</div>
+      </div>
+      <div id="dwellContainer">
+        <div class="loading"><div class="spinner"></div> Loading...</div>
+      </div>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">System Health</div>
+        <div class="card-badge" id="healthBadge">CHECKING</div>
+      </div>
+      <div id="healthContainer">
+        <div class="loading"><div class="spinner"></div> Checking health...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- REFRESH BAR -->
+  <div class="refresh-bar">
+    <span id="lastUpdated">Last updated: —</span>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span id="autoRefreshLabel">Auto-refresh: ON (10s)</span>
+      <button class="refresh-btn" onclick="fetchAll()">↻ REFRESH NOW</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:8080';
+const STORE = 'STORE_BLR_002';
+
+const ZONE_COLORS = {
+  'MAIN_FLOOR':   { fill: 'linear-gradient(90deg,#00d4ff,#0066ff)', text: '#fff' },
+  'BILLING_AREA': { fill: 'linear-gradient(90deg,#ff6b35,#ff4757)', text: '#fff' },
+  'ENTRY_ZONE':   { fill: 'linear-gradient(90deg,#7fff6b,#00cc66)', text: '#080c10' },
+};
+
+const FUNNEL_COLORS = ['#00d4ff','#7fff6b','#ffd166','#ff6b35'];
+
+function fmtMs(ms) {
+  if (!ms || ms === 0) return '—';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s/60)}m ${s%60}s`;
+}
+
+function setKPI(id, val) {
+  const el = document.getElementById(id);
+  el.style.opacity = '0';
+  setTimeout(() => { el.textContent = val; el.style.opacity = '1'; el.style.transition = 'opacity 0.4s'; }, 100);
+}
+
+async function fetchMetrics() {
+  const r = await fetch(`${API}/stores/${STORE}/metrics`);
+  const d = await r.json();
+  setKPI('kpiVisitors', d.unique_visitors ?? '—');
+  setKPI('kpiConversion', d.conversion_rate != null ? (d.conversion_rate * 100).toFixed(1) + '%' : '—');
+  setKPI('kpiQueue', d.queue_depth ?? '—');
+  document.getElementById('kpiConvSub').textContent =
+    `${d.converted_visitors ?? 0} of ${d.unique_visitors ?? 0} visitors`;
+
+  // Dwell
+  const dwell = d.avg_dwell_by_zone || {};
+  const dc = document.getElementById('dwellContainer');
+  const zones = Object.keys(dwell);
+  if (zones.length === 0) {
+    dc.innerHTML = '<div class="error-msg">No dwell data yet</div>';
+  } else {
+    dc.innerHTML = zones.map(z => `
+      <div class="dwell-row">
+        <span class="dwell-zone">${z.replace('_',' ')}</span>
+        <span class="dwell-val">${fmtMs(dwell[z])}</span>
+      </div>`).join('');
+  }
+  return d;
+}
+
+async function fetchFunnel() {
+  const r = await fetch(`${API}/stores/${STORE}/funnel`);
+  const d = await r.json();
+  const maxCount = d.funnel[0]?.count || 1;
+  const fc = document.getElementById('funnelContainer');
+  fc.innerHTML = d.funnel.map((s, i) => {
+    const pct = maxCount > 0 ? Math.round(s.count / maxCount * 100) : 0;
+    const drop = i > 0 ? `<span class="funnel-drop">▼ ${Math.max(0,s.drop_pct)}% drop</span>` : '';
+    return `
+      <div class="funnel-stage">
+        <div class="funnel-meta">
+          <span class="funnel-name">${s.stage}</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            ${drop}
+            <span class="funnel-count" style="color:${FUNNEL_COLORS[i]}">${s.count}</span>
+          </div>
+        </div>
+        <div class="funnel-bar-bg">
+          <div class="funnel-bar-fill" style="width:${pct}%;background:${FUNNEL_COLORS[i]}"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function fetchAnomalies() {
+  const r = await fetch(`${API}/stores/${STORE}/anomalies`);
+  const d = await r.json();
+  const anomalies = d.anomalies || [];
+  setKPI('kpiAnomalies', anomalies.length);
+  document.getElementById('anomalyCount').textContent = `${anomalies.length} ALERT${anomalies.length !== 1 ? 'S' : ''}`;
+
+  const ac = document.getElementById('anomalyContainer');
+  if (anomalies.length === 0) {
+    ac.innerHTML = `
+      <div style="text-align:center;padding:30px;color:var(--accent3)">
+        <div style="font-size:32px;margin-bottom:8px">✓</div>
+        <div style="font-size:12px">All systems normal</div>
+      </div>`;
+  } else {
+    ac.innerHTML = anomalies.map(a => {
+      const cls = a.severity.toLowerCase();
+      const sevCls = `sev-${cls}`;
+      return `
+        <div class="anomaly-item ${cls}">
+          <span class="anomaly-sev ${sevCls}">${a.severity}</span>
+          <div class="anomaly-body">
+            <div class="anomaly-type">${a.type.replace(/_/g,' ')}${a.zone_id ? ` · ${a.zone_id}` : ''}</div>
+            <div class="anomaly-action">${a.suggested_action}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+async function fetchHeatmap() {
+  const r = await fetch(`${API}/stores/${STORE}/heatmap`);
+  const d = await r.json();
+  document.getElementById('heatmapConf').textContent = `${d.data_confidence} CONFIDENCE`;
+
+  const hc = document.getElementById('heatmapContainer');
+  const zones = (d.zones || []).sort((a,b) => b.normalized_score - a.normalized_score);
+  hc.innerHTML = zones.map(z => {
+    const c = ZONE_COLORS[z.zone_id] || { fill: 'linear-gradient(90deg,#888,#aaa)', text: '#fff' };
+    const w = Math.max(8, z.normalized_score);
+    return `
+      <div class="heatmap-zone">
+        <span class="zone-label">${z.zone_id.replace('_',' ')}</span>
+        <div class="zone-bar-wrap">
+          <div class="zone-bar" style="width:${w}%;background:${c.fill};color:${c.text}">
+            ${z.visit_count} visits
+          </div>
+        </div>
+        <span class="zone-score" style="color:${c.text === '#fff' ? '#fff' : 'var(--text)'}">${z.normalized_score}</span>
+      </div>`;
+  }).join('');
+}
+
+async function fetchHealth() {
+  const r = await fetch(`${API}/health`);
+  const d = await r.json();
+  const badge = document.getElementById('healthBadge');
+  badge.textContent = d.status.toUpperCase();
+  badge.style.color = d.status === 'healthy' ? 'var(--accent3)' : 'var(--danger)';
+
+  const hc = document.getElementById('healthContainer');
+  const stores = d.stores || {};
+  const rows = Object.entries(stores).map(([sid, info]) => {
+    const ok = info.status === 'OK';
+    return `
+      <div class="health-row">
+        <span style="font-size:11px;color:var(--muted)">${sid}</span>
+        <span class="${ok ? 'health-ok' : 'health-stale'}">${info.status}</span>
+      </div>
+      <div class="health-row" style="padding-top:4px;padding-bottom:4px">
+        <span class="dwell-zone">Lag</span>
+        <span style="font-size:12px">${info.lag_minutes ?? '—'} min</span>
+      </div>`;
+  }).join('');
+
+  hc.innerHTML = rows || '<div class="error-msg">No store data</div>';
+  hc.innerHTML += `
+    <div class="health-row">
+      <span class="dwell-zone">Checked at</span>
+      <span style="font-size:11px;color:var(--muted)">${new Date(d.checked_at).toLocaleTimeString()}</span>
+    </div>`;
+}
+
+async function fetchAll() {
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  dot.style.background = 'var(--warn)';
+  dot.style.boxShadow = '0 0 8px var(--warn)';
+
+  try {
+    await Promise.all([
+      fetchMetrics(),
+      fetchFunnel(),
+      fetchAnomalies(),
+      fetchHeatmap(),
+      fetchHealth(),
+    ]);
+    dot.style.background = 'var(--accent3)';
+    dot.style.boxShadow = '0 0 8px var(--accent3)';
+    statusText.textContent = 'Live';
+    document.getElementById('lastUpdated').textContent =
+      'Last updated: ' + new Date().toLocaleTimeString();
+  } catch(e) {
+    dot.style.background = 'var(--danger)';
+    dot.style.boxShadow = '0 0 8px var(--danger)';
+    statusText.textContent = 'API Offline';
+    document.getElementById('lastUpdated').textContent = 'Connection failed — is API running on port 8080?';
+    console.error(e);
+  }
+}
+
+// Initial load + auto-refresh every 10s
+fetchAll();
+setInterval(fetchAll, 10000);
+</script>
+</body>
+</html>

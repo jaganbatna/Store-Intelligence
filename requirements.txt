@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+pydantic
+ultralytics
+opencv-python-headless
+torch
+torchvision
+pytest
+pytest-cov
+httpx
+rich
+numpy

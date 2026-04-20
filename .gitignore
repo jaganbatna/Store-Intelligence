@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+
+# Virtual environment
+venv/
+
+# Large files — don't push to GitHub
+yolov8m.pt
+clips/
+
+# Temp/debug scripts
+fix_timestamps.py
+reingest.py
+print_tree.py
+validate_events.py
+events_today.jsonl
+
+# Database (regenerated from events)
+store_intelligence.db
