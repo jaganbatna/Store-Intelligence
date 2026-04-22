@@ -1,38 +1,69 @@
 # Store Intelligence API
 
+![Store Intelligence](https://img.shields.io/badge/Status-Active-success) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.103%2B-00a393) ![YOLOv8](https://img.shields.io/badge/YOLO-v8m-yellow)
+
 ## What This Is
 
-End-to-end CCTV analytics pipeline for retail stores. Converts raw video footage into live store metrics via a REST API.
+End-to-end CCTV analytics pipeline for retail stores. It converts raw video footage into actionable, live store metrics via a REST API.
 
-The system runs YOLOv8m person detection + ByteTrack multi-object tracking on CCTV clips, emits structured events (entry, exit, zone transitions, dwell, billing queue), stores them in SQLite, and exposes real-time metrics, conversion funnels, heatmaps, and anomaly detection through a FastAPI service.
+The system runs **YOLOv8m person detection** + **ByteTrack multi-object tracking** on CCTV clips. It emits structured lifecycle events (entry, exit, zone transitions, dwell times, and billing queue actions), stores them in a highly optimized SQLite database, and exposes real-time metrics, conversion funnels, heatmaps, and anomaly detection through a **FastAPI service**.
 
-## Setup in 5 Commands
+---
 
+## 🚀 Quick Setup
+
+### 1. Install Dependencies
+Clone the repository, create a virtual environment, and install requirements:
 ```bash
 git clone <repo> && cd store-intelligence
+python -m venv venv
+
+# On Windows:
+venv\Scripts\activate
+# On Linux/macOS:
+source venv/bin/activate
+
 pip install -r requirements.txt
-bash pipeline/run.sh
-docker compose up --build
+```
+
+### 2. Start the API Server
+Start the backend FastAPI server so it can receive events:
+```bash
+uvicorn app.main:app --reload
+```
+*(The API will be available at http://localhost:8000)*
+
+### 3. Run Detection & Ingest Data (New Terminal Window)
+While the server is running, open a new terminal, activate the environment, and run the pipeline:
+```bash
+# Process video clips and generate events:
+python pipeline/detect.py --clips ./clips --store_id STORE_BLR_002 --output ./events.jsonl
+
+# Ingest the generated events into your running API:
+python pipeline/ingest.py
+```
+
+### 4. Open the Live Dashboard
+To view live metrics and anomalies in your terminal:
+```bash
 python dashboard.py
 ```
+*(The dashboard polls the API every 2 seconds and displays a live terminal table)*
 
-## How to Run Detection Against Clips
+---
 
-1. Place your `.mp4` / `.avi` / `.mov` clips in the `./clips/` folder
-2. Run: `bash pipeline/run.sh`
-3. Events are written to `./events.jsonl`
-4. The script automatically feeds events into the API
+## 🐋 Running via Docker (Alternative)
 
-### Manual Pipeline Run
+If you prefer to run the application completely containerized:
 
 ```bash
-python pipeline/detect.py \
-  --clips ./clips \
-  --store_id STORE_BLR_002 \
-  --output ./events.jsonl
+docker compose up --build
 ```
+> **Note:** The Docker configuration exposes the API on port `8080`. Interactive API Docs will be available at http://localhost:8080/docs.
 
-## API Endpoints
+---
+
+## 📡 API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -75,69 +106,26 @@ python pipeline/detect.py \
 }
 ```
 
-## Running Tests
+---
 
+## 🧪 Testing
+
+To run the automated test suite with coverage reporting:
 ```bash
 pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-## Live Dashboard
+---
 
-```bash
-python dashboard.py
-```
+## 🏗️ Architecture & Design
 
-The dashboard polls the API every 2 seconds and displays a live terminal table with visitor count, conversion rate, queue depth, and active anomalies.
+* **System Design**: See [docs/DESIGN.md](docs/DESIGN.md) for the full end-to-end architecture.
+* **Technical Decisions**: See [docs/CHOICES.md](docs/CHOICES.md) for key architectural choices, database selection, and trade-offs.
 
-**API URL**: http://localhost:8080  
-**Interactive Docs**: http://localhost:8080/docs
+### Project Structure Highlights
+* `pipeline/` - Edge AI inference (YOLOv8 + tracking)
+* `app/` - The Core FastAPI web server, database layers, and statistical models
+* `tests/` - Comprehensive test coverage
+* `dashboard.py` - Rich CLI user interface
 
-## Docker
-
-```bash
-docker compose up --build
-```
-
-The API starts on port 8080 with automatic health checks.
-
-## Architecture
-
-See [docs/DESIGN.md](docs/DESIGN.md) for the full system design document.  
-See [docs/CHOICES.md](docs/CHOICES.md) for key architectural decisions and trade-offs.
-
-## Project Structure
-
-```text
-store-intelligence/
-├── pipeline/
-│   ├── detect.py          # YOLOv8m detection + tracking
-│   ├── tracker.py         # ReIDTracker session management
-│   ├── emit.py            # JSONL event emitter
-│   └── run.sh             # One-command pipeline runner
-├── app/
-│   ├── __init__.py
-│   ├── main.py            # FastAPI app + middleware + heatmap
-│   ├── models.py          # Pydantic schemas
-│   ├── db.py              # SQLite setup + auto-migration
-│   ├── ingestion.py       # POST /events/ingest
-│   ├── metrics.py         # GET /stores/{id}/metrics
-│   ├── funnel.py          # GET /stores/{id}/funnel
-│   ├── anomalies.py       # GET /stores/{id}/anomalies
-│   └── health.py          # GET /health
-├── tests/
-│   ├── test_pipeline.py   # Event emitter tests
-│   ├── test_metrics.py    # API endpoint tests
-│   └── test_anomalies.py  # Anomaly detection tests
-├── docs/
-│   ├── DESIGN.md          # System design document
-│   └── CHOICES.md         # Architectural decisions
-├── web_dashboard.html     # HTML-based frontend dashboard
-├── dashboard.py           # Rich terminal dashboard
-├── docker-compose.yml     # Docker deployment
-├── Dockerfile
-├── requirements.txt
-├── conftest.py            # Pytest configuration
-├── events.jsonl           # Generated event stream
-├── store_intelligence.db  # SQLite database
-└── README.md
-```
+---
